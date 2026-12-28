@@ -400,6 +400,21 @@
             URL.revokeObjectURL(url);
         }
 
+        function formatOrderItems(items) {
+            if (typeof items === 'string') return items;
+            if (!Array.isArray(items)) return '';
+            return items.map(item => {
+                if (typeof item === 'string') return item;
+                if (!item || typeof item !== 'object') return '';
+                const name = String(item.name ?? '').trim();
+                if (!name) return '';
+                const variant = [item.color, item.size && item.size !== 'Tiêu chuẩn' ? item.size : '']
+                    .map(value => String(value ?? '').trim()).filter(Boolean).join(', ');
+                const quantity = Number(item.quantity);
+                return `${name}${variant ? ` (${variant})` : ''}${Number.isInteger(quantity) && quantity > 0 ? ` × ${quantity}` : ''}`;
+            }).filter(Boolean).join(', ');
+        }
+
         function renderDashboardTopAndRecent() {
             const topProducts = appState.topProductIds.map(id => appState.products.find(product => product.id === id)).filter(Boolean);
             document.getElementById('dashboard-top-products').innerHTML = topProducts.map(p => `
@@ -417,7 +432,7 @@
                 <tr>
                     <td class="py-3 px-6 font-mono font-bold">${o.id}</td>
                     <td class="py-3 px-6 font-medium">${escapeHtml(o.customer)}</td>
-                    <td class="py-3 px-6 text-phuctech-muted max-w-[220px] truncate">${escapeHtml(o.items)}</td>
+                    <td class="py-3 px-6 text-phuctech-muted max-w-[220px] truncate">${escapeHtml(formatOrderItems(o.items))}</td>
                     <td class="py-3 px-6 font-bold">${formatVND(o.total)}</td>
                     <td class="py-3 px-6"><span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-phuctech-stone">${o.status}</span></td>
                 </tr>
@@ -523,7 +538,7 @@
                     <div class="space-y-1">
                         <p class="font-semibold">${escapeHtml(order.customer)} · ${formatVND(order.total)}</p>
                         <p class="text-phuctech-muted">Nội dung: <span class="font-mono">${escapeHtml(order.id.replace(/^#/, ''))}</span></p>
-                        <p class="text-phuctech-muted">${escapeHtml(order.items)}</p>
+                        <p class="text-phuctech-muted">${escapeHtml(formatOrderItems(order.items))}</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button type="button" data-order-id="${escapeHtml(order.id)}" data-action="confirm-transfer" onclick="reviewBankTransfer(this)" class="rounded-full bg-phuctech-black px-3 py-2 text-white">Xác nhận đã nhận tiền</button>
@@ -554,7 +569,7 @@
                         <p class="text-[11px] text-phuctech-muted">${escapeHtml(o.address)}</p>
                     </td>
                     <td class="py-3.5 px-6 max-w-xs" role="cell" data-label="Chi tiết sản phẩm">
-                        ${escapeHtml(o.items)}
+                        ${escapeHtml(formatOrderItems(o.items))}
                         ${o.goodsCheckedAt ? `<span class="mt-1 block text-[11px] text-emerald-700">Đã kiểm hàng: ${escapeHtml(o.goodsCheckedAt)} · ${escapeHtml(o.goodsCheckedBy)}</span>`
                             : o.status === 'Chờ xác nhận' ? `<button type="button" data-order-id="${escapeHtml(o.id)}" onclick="reviewOrderGoods(this)" class="mt-1 block font-semibold underline">Kiểm tra hàng hóa</button>` : ''}
                         <button type="button" data-order-id="${escapeHtml(o.id)}" onclick="openStaffOrderNotes(this)" class="mt-2 block font-semibold underline">Ghi chú nội bộ</button>

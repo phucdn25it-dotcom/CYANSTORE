@@ -103,17 +103,21 @@ function storeState(PDO $db, string $cartId, ?array $user, bool $demo, string $c
         if ($admin) {
             $reportOrders = array_values(array_filter($orders, static fn($order) =>
                 in_array($order['status'], ['Hoàn thành', 'Đang giao'], true)));
+            $reportOrderIds = array_fill_keys(array_column($reportOrders, 'id'), true);
             foreach (array_chunk(array_column($reportOrders, 'id'), 300) as $orderIds) {
                 if (!$orderIds) continue;
                 $placeholders = implode(',', array_fill(0, count($orderIds), '?'));
-                foreach (query($db, "SELECT order_id, product_id AS productId, name, quantity FROM order_items WHERE order_id IN ($placeholders)", $orderIds)->fetchAll() as $reportItem) {
+                foreach (query($db, "SELECT order_id, product_id AS productId, name, color, size, quantity FROM order_items WHERE order_id IN ($placeholders)", $orderIds)->fetchAll() as $reportItem) {
                     $reportItemsByOrder[$reportItem['order_id']][] = [
-                        'productId' => (int) $reportItem['productId'], 'name' => $reportItem['name'], 'quantity' => (int) $reportItem['quantity'],
+                        'productId' => (int) $reportItem['productId'], 'name' => $reportItem['name'],
+                        'color' => $reportItem['color'], 'size' => $reportItem['size'], 'quantity' => (int) $reportItem['quantity'],
                     ];
                 }
             }
             foreach ($orders as &$reportOrder) {
-                $reportOrder['items'] = $reportItemsByOrder[$reportOrder['id']] ?? [];
+                if (isset($reportOrderIds[$reportOrder['id']])) {
+                    $reportOrder['items'] = $reportItemsByOrder[$reportOrder['id']] ?? [];
+                }
             }
             unset($reportOrder);
         }
